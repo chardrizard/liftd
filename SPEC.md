@@ -3,6 +3,7 @@
 Integrate V5 into the main app after storage and offline checks. The release supersedes the earlier visual direction. Keep the prototype files separate.
 
 - Use the paper, ink, orange and mint interface with Home, Progress and Settings. Preserve switching, drafts, one active rest deadline, and Switch exercise as the main action after set three.
+- After three or more logged sets, Switch exercise marks the lift done immediately. Keep its sets in the open workout. Hide Resume until the user explicitly adds another set from Review. Earlier switches keep the lift open for supersets.
 - Persist logged sets, open workout, aliases, custom exercises, preferences and favourites on this device. Read existing Liftd records without seeding sample workouts. Confirm old load units before conversion. Keep example data isolated. Support original and new JSON backups.
 - Preserve the installed PWA path and manifest. Cache the standalone shell offline. Test existing and fresh users, interrupted workouts, failed writes, backup round trips and offline reloads before publishing.
 

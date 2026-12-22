@@ -213,6 +213,7 @@ function seed(id){
 }
 function select(id){
  current=id;
+ if(entries.get(id)?.finished)entries.get(id).finished=false;
  if(!entries.has(id))entries.set(id,{sets:[],draft:seed(id),dirty:false});
  show('log')
 }
@@ -255,6 +256,7 @@ function board(id,draft,index){
 }
 function item(id,star=false){
  const e=entries.get(id),ex=get(id),n=e?.sets.length;
+ if(e?.finished)return rowBtn('review',name(id),'✓ Done · '+word(n,'set'),'Review');
  const detail=e?(n?word(n,'set')+' logged':'No sets logged')+(e.dirty?' · Draft '+(e.draft.r?value(e.draft):mass(e.draft.w)):''):ex.prev?'Last · '+value(ex.prev[0]):ex.category[0].toUpperCase()+ex.category.slice(1);
  return '<div class="item">'+btn('select:'+id,'<span class="name">'+name(id)+'</span><small>'+detail+'</small>','copy')+(star?btn('star:'+id,ex.fav?'★':'☆','star','aria-label="Favourite '+name(id)+'" aria-pressed="'+!!ex.fav+'"'):btn('select:'+id,e?'Resume →':'Repeat →','hint'))+'</div>'
 }
@@ -262,7 +264,12 @@ function home(){
  const open=entries.size>0;
  let h=head(logo,start?'<span class="cap" data-elapsed>'+elapsed()+'</span>':'<span class="cap">'+dateText(Date.now())+'</span>')+title('Today');
  if(open){
- h+=muted(word(total(),'set')+' logged · '+word(entries.size,'exercise'))+cap('In progress')+Array.from(entries.keys(),id=>item(id)).join('')+'<div class="section stack">'+primary('pick','Add exercise')+(total()?secondary('review','Review workout'):'')+'</div>'
+ const active=[],finished=[];
+ for(const [id,e] of entries)(e.finished?finished:active).push(item(id));
+ h+=muted(word(total(),'set')+' logged · '+word(entries.size,'exercise'));
+ if(active.length)h+=cap('In progress')+active.join('');
+ if(finished.length)h+=cap('Done this workout')+finished.join('');
+ h+='<div class="section stack">'+primary('pick','Add exercise')+(total()?secondary('review','Review workout'):'')+'</div>'
  }else{
  h+=muted('Choose any exercise to begin.')+'<div class="section">'+primary('pick','Log exercise →')+'</div>'
  }
@@ -285,6 +292,10 @@ function results(){
  const q=query.toLowerCase().trim(),groups=new Map();
  for(const e of catalogue.values()){
  if(![e.name,e.original,e.category].some(t=>t?.toLowerCase().includes(q)))continue;
+ if(entries.get(e.id)?.finished){
+   if(q){if(!groups.has('Done this workout'))groups.set('Done this workout',[]);groups.get('Done this workout').push(e.id)}
+   continue
+ }
  const cat=page==='pick'&&e.id===current&&['rest','next','log'].includes(origin)?'Current exercise':entries.has(e.id)?'In progress':e.fav?'Favourites':e.category;
  if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(e.id)
  }
@@ -295,7 +306,9 @@ function results(){
  return h||muted('No matching exercises.')
 }
 function picker(){
- return head(btn('return','‹ Back',''),reviewBtn())+title(['rest','next','log'].includes(origin)?'Switch exercise':'Exercises')+'<div class="search"><input type="search" class="field" aria-label="Search exercises" placeholder="Search exercises" value="'+esc(query)+'"></div>'+btn('custom','＋ Create exercise','smallbtn')+'<div id="results">'+results()+'</div>'
+ const switched=origin==='switched';
+ return head(btn('return',switched?'‹ Today':'‹ Back',''),reviewBtn())+title(switched?'Next exercise':['rest','next','log'].includes(origin)?'Switch exercise':'Exercises')+
+ (switched?muted('✓ '+name(current)+' done · '+word(entries.get(current).sets.length,'set')):'')+'<div class="search"><input type="search" class="field" aria-label="Search exercises" placeholder="Search exercises" value="'+esc(query)+'"></div>'+btn('custom','＋ Create exercise','smallbtn')+'<div id="results">'+results()+'</div>'
 }
 function custom(){
  return head(btn('cancelCustom','‹ Exercises',''),'')+title('New exercise')+'<label class="stack">Name<input class="field" id="customName" maxlength="60" value="'+esc(query.trim().slice(0,60))+'"></label><label class="stack section">Category<select class="field" id="category">'+[...new Set(['custom',...Array.from(catalogue.values(),e=>e.category)])].map(c=>'<option>'+c+'</option>').join('')+'</select></label><p class="danger section" role="alert" id="message"></p>'+footer(primary('create','Add and log'))
@@ -303,10 +316,11 @@ function custom(){
 function dock(){
  if(!rest)return '';
  const label='<b>Rest · <span data-clock></span></b><span>'+name(rest.id)+' · Set '+(rest.i+1)+'</span>';
- return '<div class="dock">'+(['edit','custom','rename','pastEdit','import'].includes(page)?'<div class="owner">'+label+'</div>':btn('expand',label,'owner'))+btn('extend','+30s','')+btn('skip','Skip','')+'</div>'
+ return '<div class="dock">'+(entries.get(rest.id)?.finished||['edit','custom','rename','pastEdit','import'].includes(page)?'<div class="owner">'+label+'</div>':btn('expand',label,'owner'))+btn('extend','+30s','')+btn('skip','Skip','')+'</div>'
 }
 function switcher(){
- const alt=rest&&rest.id!==current?rest.id:[...entries.keys()].filter(id=>id!==current).at(-1);
+ const available=id=>id!==current&&!entries.get(id)?.finished;
+ const alt=rest&&available(rest.id)?rest.id:[...entries.keys()].filter(available).at(-1);
  return '<div class="switch">'+btn('pick','Switch exercise ↗','')+(alt?btn('select:'+alt,'Resume '+name(alt),'jump'):'')+'</div>'
 }
 function step(key,x){
@@ -325,7 +339,7 @@ function editor(){
 function recovery(){
  const e=entries.get(current),i=e.sets.length-1;
  const timer=page==='rest'?'<div class="timer"><span class="serif">Rest</span><span class="clock" role="timer" data-clock></span></div><div class="rail"><div></div></div><div class="row">'+btn('extend','+30 sec','')+btn('skip','Skip rest →','')+'</div>':cap('This exercise')+muted(word(i+1,'set')+' · '+e.sets.reduce((n,x)=>n+x.r,0)+' reps · '+mass(e.sets.reduce((n,x)=>n+x.w*x.r,0))+' lifted');
- const actions=i>=2?footer(primary('pick','Switch exercise →'),'<div class="switch">'+btn('select:'+current,'＋ Add set '+(i+2),'')+btn('review','Review workout','')+'</div>'):footer(primary('select:'+current,(previous(current,i+1)?'Resume set ':'Add set ')+(i+2)),switcher());
+ const actions=i>=2?footer(primary('completeLift','Switch exercise →'),'<div class="switch">'+btn('select:'+current,'＋ Add set '+(i+2),'')+btn('review','Review workout','')+'</div>'):footer(primary('select:'+current,(previous(current,i+1)?'Resume set ':'Add set ')+(i+2)),switcher());
  return head(back(),i>=2?'<span class="cap">Workout · '+word(total(),'set')+'</span>':reviewBtn())+title(name(current))+board(current,e.sets[i],i)+timer+actions
 }
 function afterSet(){return entries.get(current)?.sets.length>=3?'next':'log'}
@@ -347,7 +361,8 @@ function review(data,done){
  return btn((done?'pastEdit:':'edit:')+id+':'+i,body,'record','aria-label="Edit '+name(id)+' set '+(i+1)+', '+value(x)+'"')
  }).join('');
  const insight=matched?(diff===0?'Same reps':signed(diff)+' rep'+(Math.abs(diff)===1?'':'s'))+' across '+word(matched,'comparable set'):get(id).prev?'No matching loads':'First session';
- h+='<div class="result"><div class="row"><h2>'+name(id)+'</h2>'+btn('trend:'+id,'Progress ↗','text')+'</div>'+muted(insight)+'<small>Heaviest · '+value(best)+'</small>'+rows+'</div>'
+ h+='<div class="result"><div class="row"><h2>'+name(id)+'</h2>'+btn('trend:'+id,'Progress ↗','text')+'</div>'+muted(insight)+'<small>Heaviest · '+value(best)+'</small>'+rows+
+ (!done&&e.finished?'<div class="row"><small>✓ Done</small>'+btn('select:'+id,'＋ Add set '+(e.sets.length+1),'smallbtn')+'</div>':'')+'</div>'
  }
  const drafts=[...data].filter(([,e])=>e.dirty);
  if(!done&&drafts.length)h+=cap('Not logged')+drafts.map(([id,e])=>btn('select:'+id,name(id)+' · '+value(e.draft)+' →','copy')).join('');
@@ -477,8 +492,18 @@ function handleClick(event){
  case 'merge':merge();break;
  case 'clear':ask('Clear Liftd data?','Permanently remove workouts, drafts, custom exercises, favourites and preferences from this browser. This cannot be undone.','Clear Liftd data',clearData);break;
 
+ case 'completeLift':{
+   const e=entries.get(current);
+   if(!e||e.sets.length<3)break;
+   e.finished=true;
+   // A previous draft can exist if the user expanded rest from the next set.
+   // Preserve it for an explicit reopen, but never count it as logged.
+   origin='switched';query='';
+   if(persist()){show('pick');announce(get(current).name+' done. Choose the next exercise.')}
+   break
+ }
  case 'pick':origin=page;query='';show('pick');break;
- case 'return':show(origin);break;
+ case 'return':show(origin==='switched'?'home':origin);break;
  case 'select':select(id);break;
  case 'star':get(id).fav=!get(id).fav;if(page==='home'){render();break}app.querySelector('#results').innerHTML=results();app.querySelector('[data-a="star:'+id+'"]')?.focus({preventScroll:true});break;
  case 'custom':show('custom');app.querySelector('#customName').focus();break;
@@ -505,18 +530,18 @@ function handleClick(event){
  const e=entries.get(current);e.sets[edit.i]={...edit.x};if(!e.dirty)e.draft=seed(current);returnFromEdit();break
  }
  case 'remove':ask('Remove set '+(edit.i+1)+'?','The set will no longer count toward this workout.','Remove set',()=>{
- const e=entries.get(current);e.sets.pop();if(!e.dirty)e.draft=seed(current);
+ const e=entries.get(current);e.sets.pop();if(!e.sets.length)e.finished=false;if(!e.dirty)e.draft=seed(current);
  if(rest?.id===current&&rest.i===edit.i)rest=null;
  if(!total())start=0;returnFromEdit()
  });break;
- case 'expand':if(rest){current=rest.id;show('rest')}break;
+ case 'expand':if(rest&&!entries.get(rest.id)?.finished){current=rest.id;show('rest')}break;
  case 'extend':if(rest){rest.until+=30000;rest.length+=30;tick()}break;
  case 'skip':rest=null;if(++skips>=3&&!offered){offered=offer=true}
  if(page==='rest')show(afterSet());else{app.querySelector('.dock')?.remove();if(offer&&['log','home','next'].includes(page))render()}break;
  case 'disable':seconds=0;offer=false;render();break;
  case 'keep':offer=false;skips=0;render();break;
  case 'review':reviewOrigin={page,current};show('review');break;
- case 'resume':current=reviewOrigin.current;show(reviewOrigin.page);break;
+ case 'resume':current=reviewOrigin.current;show(reviewOrigin.page==='pick'&&origin==='switched'&&!entries.get(current)?.finished?'home':reviewOrigin.page);break;
  case 'finish':{
  const dirty=[...entries.values()].filter(e=>e.dirty).length;
  if(dirty)ask('Finish workout?',word(dirty,'unlogged draft')+' will be discarded. Your '+word(total(),'logged set')+' will stay in your log.','Finish workout',finish);else finish();break
@@ -729,7 +754,7 @@ function snapshot(){
  }
  const settings={schema:5,weightUnit:unit,weightIncrement:increment,restTimerEnabled:!!seconds,restDuration:seconds||lastRest,
    lastBackupAt:backupAt||null,lastBackupReminderDismissedAt:snooze||null,
-   active:entries.size?{uid:activeUid,start,drafts:[...entries].map(([id,e])=>({id,draft:e.draft,dirty:e.dirty}))}:null};
+   active:entries.size?{uid:activeUid,start,drafts:[...entries].map(([id,e])=>({id,draft:e.draft,dirty:e.dirty,finished:!!e.finished}))}:null};
  function append(w,open){
    for(const [id,e] of w.data){
      if(!e.sets.length)continue;
@@ -804,7 +829,7 @@ function restore(source){
    activeUid=active.uid;start=active.start;
    for(const d of active.drafts){
      if(!get(d.id)||!d.draft||![d.draft.w,d.draft.r].every(v=>v===''||Number.isFinite(v)))throw Error();
-     entries.set(d.id,{sets:[],draft:d.draft,dirty:d.dirty})
+     entries.set(d.id,{sets:[],draft:d.draft,dirty:d.dirty,finished:d.finished===true})
    }
    for(const [id,e] of groups.get(activeUid)?.data||[]){
      if(!entries.has(id))throw Error();

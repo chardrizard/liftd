@@ -1,5 +1,7 @@
 // Liftd's offline shell is self-contained and scoped to this Pages project.
 const CACHE_NAME = 'gym-tracker-2026-12-22';
+// Second release on the same day. Populate a separate cache before activation.
+const CACHE_KEY = CACHE_NAME + '-2';
 const SHELL = ['./', './index.html', './manifest.json', './favicon.svg',
   './icons/icon-192.svg', './icons/icon-512.svg', './icons/apple-touch-icon.svg'];
 const scope = self.registration.scope;
@@ -7,7 +9,7 @@ const urls = new Set(SHELL.map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
+    const cache = await caches.open(CACHE_KEY);
     await cache.addAll([...urls].map(url => new Request(url, {cache: 'reload'})));
     await self.skipWaiting();
   })());
@@ -16,7 +18,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith('gym-tracker-') && key !== CACHE_NAME) await caches.delete(key);
+      if (key.startsWith('gym-tracker-') && key !== CACHE_KEY) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -28,7 +30,7 @@ self.addEventListener('fetch', event => {
   url.search = '';
   if (!urls.has(url.href)) return;
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
+    const cache = await caches.open(CACHE_KEY);
     return await cache.match(url.href) || fetch(event.request);
   })());
 });
