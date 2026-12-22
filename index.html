@@ -87,7 +87,7 @@ input::placeholder{color:var(--muted)}
 .owner b{font-size:18px}.owner span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dock button{min-width:44px;font-size:14px}.dock+.search{top:73px}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:5px}
-.switch button{font-size:15px}.switch .jump{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.switch button{font-size:15px}.quick-resume{border-top:1px solid var(--line);justify-content:center}.lift-actions .quick-resume .jump{max-width:100%;color:var(--muted)}.switch .jump{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
 .step label{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
 .step input{text-align:right;font-size:32px;font-weight:550;letter-spacing:-.045em;max-width:100%;width:5ch;padding:0;border:0;border-bottom:1px dotted #85968a;border-radius:0;font-variant-numeric:tabular-nums}
 .step small{white-space:nowrap}
@@ -321,7 +321,12 @@ function dock(){
 function switcher(){
  const available=id=>id!==current&&!entries.get(id)?.finished;
  const alt=rest&&available(rest.id)?rest.id:[...entries.keys()].filter(available).at(-1);
- return '<div class="switch">'+btn('pick','Switch exercise ↗','')+(alt?btn('select:'+alt,'Resume '+name(alt),'jump'):'')+'</div>'
+ const switchAction=btn('pick','Switch exercise ↗','');
+ const resume=alt?btn('select:'+alt,'Resume '+name(alt),'jump'):'';
+ if(!entries.get(current).sets.length)return '<div class="switch">'+switchAction+resume+'</div>';
+ return '<div class="lift-actions"><div class="switch">'+switchAction+
+   btn('completeLift','Finish exercise ✓','')+'</div>'+
+   (resume?'<div class="switch quick-resume">'+resume+'</div>':'')+'</div>'
 }
 function step(key,x){
  const weight=key==='w',desc=weight?'weight':'reps',v=weight?display(x.w):x.r;
@@ -339,8 +344,11 @@ function editor(){
 function recovery(){
  const e=entries.get(current),i=e.sets.length-1;
  const timer=page==='rest'?'<div class="timer"><span class="serif">Rest</span><span class="clock" role="timer" data-clock></span></div><div class="rail"><div></div></div><div class="row">'+btn('extend','+30 sec','')+btn('skip','Skip rest →','')+'</div>':cap('This exercise')+muted(word(i+1,'set')+' · '+e.sets.reduce((n,x)=>n+x.r,0)+' reps · '+mass(e.sets.reduce((n,x)=>n+x.w*x.r,0))+' lifted');
- const actions=i>=2?footer(primary('completeLift','Switch exercise →'),'<div class="switch">'+btn('select:'+current,'＋ Add set '+(i+2),'')+btn('review','Review workout','')+'</div>'):footer(primary('select:'+current,(previous(current,i+1)?'Resume set ':'Add set ')+(i+2)),switcher());
- return head(back(),i>=2?'<span class="cap">Workout · '+word(total(),'set')+'</span>':reviewBtn())+title(name(current))+board(current,e.sets[i],i)+timer+actions
+ const actions=i>=2
+   ?footer(primary('completeLift','Finish exercise ✓'),
+     '<div class="switch">'+btn('pick','Switch exercise ↗','')+btn('select:'+current,'＋ Add set '+(i+2),'')+'</div>')
+   :footer(primary('select:'+current,(previous(current,i+1)?'Resume set ':'Add set ')+(i+2)),switcher());
+ return head(back(),reviewBtn())+title(name(current))+board(current,e.sets[i],i)+timer+actions
 }
 function afterSet(){return entries.get(current)?.sets.length>=3?'next':'log'}
 function review(data,done){
@@ -381,7 +389,11 @@ function show(next){
  render();window.scrollTo(0,0);
  if(['log','edit','rest'].includes(page)){
  const marker=app.querySelector('.active');
- if(marker&&marker.getBoundingClientRect().bottom>innerHeight*.63)marker.scrollIntoView({block:'center'})
+ if(marker&&marker.getBoundingClientRect().bottom>innerHeight*.63){
+   marker.scrollIntoView({block:'center'});
+   const lastAction=app.querySelector('.quick-resume');
+   if(lastAction)lastAction.scrollIntoView({block:'nearest'});
+ }
  }
 }
 function tick(){
@@ -494,7 +506,7 @@ function handleClick(event){
 
  case 'completeLift':{
    const e=entries.get(current);
-   if(!e||e.sets.length<3)break;
+   if(!e?.sets.length||e.finished)break;
    e.finished=true;
    // A previous draft can exist if the user expanded rest from the next set.
    // Preserve it for an explicit reopen, but never count it as logged.

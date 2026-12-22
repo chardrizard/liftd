@@ -41,3 +41,7 @@ Entry format:
 ## 22-12-2026 · Workout history and storage checks
 
 The live Progress query adds the active workout to its result list. Returning the stored array directly would mutate and reorder saved history during reads. Return a copy and assert that repeated Progress visits leave durable records unchanged. Data and backups has its own Back action, so release checks must return to Settings before using the tab bar.
+
+## 22-12-2026 · Exercise actions
+
+The original release test still expected the picker as the primary action after set three. Verify Finish exercise as primary and test switching separately so the two actions cannot silently swap behaviour.

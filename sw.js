@@ -1,7 +1,7 @@
 // Liftd's offline shell is self-contained and scoped to this Pages project.
 const CACHE_NAME = 'gym-tracker-2026-12-22';
-// Second release on the same day. Populate a separate cache before activation.
-const CACHE_KEY = CACHE_NAME + '-2';
+// For same-day changes, populate a separate cache before activation.
+const CACHE_KEY = CACHE_NAME + '-4';
 const SHELL = ['./', './index.html', './manifest.json', './favicon.svg',
   './icons/icon-192.svg', './icons/icon-512.svg', './icons/apple-touch-icon.svg'];
 const scope = self.registration.scope;
