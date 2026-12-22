@@ -1,23 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <!-- Background with slight rounding for iOS mask -->
-  <rect width="192" height="192" rx="38" fill="#0a0a0a"/>
-  
-  <!-- Barbell icon centered -->
-  <g transform="translate(96, 100)">
-    <!-- Center bar -->
-    <rect x="-52" y="-8" width="104" height="16" rx="4" fill="#404040"/>
-    
-    <!-- Left weight plates -->
-    <rect x="-64" y="-32" width="20" height="64" rx="4" fill="#22c55e"/>
-    <rect x="-56" y="-24" width="4" height="48" rx="1" fill="#16a34a"/>
-    
-    <!-- Right weight plates -->
-    <rect x="44" y="-32" width="20" height="64" rx="4" fill="#22c55e"/>
-    <rect x="52" y="-24" width="4" height="48" rx="1" fill="#16a34a"/>
-  </g>
-  
-  <!-- Upward arrow indicating progress -->
-  <g transform="translate(96, 48)">
-    <path d="M0 -16 L16 4 L6 4 L6 20 L-6 20 L-6 4 L-16 4 Z" fill="#fafafa"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="21" fill="#132f28"/>
+  <g transform="translate(9 0) skewX(-10)" fill="#f6f5eb">
+    <rect x="22" y="24" width="15" height="52" rx="2"/>
+    <rect x="42" y="24" width="15" height="52" rx="2"/>
+    <rect x="62" y="24" width="15" height="52" rx="2" fill="#ed5827"/>
   </g>
 </svg>

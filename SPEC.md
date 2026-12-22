@@ -1,3 +1,13 @@
+# Liftd · V5 release · 22-12-2026
+
+Integrate V5 into the main app after storage and offline checks. The release supersedes the earlier visual direction. Keep the prototype files separate.
+
+- Use the paper, ink, orange and mint interface with Home, Progress and Settings. Preserve switching, drafts, one active rest deadline, and Switch exercise as the main action after set three.
+- Persist logged sets, open workout, aliases, custom exercises, preferences and favourites on this device. Read existing Liftd records without seeding sample workouts. Confirm old load units before conversion. Keep example data isolated. Support original and new JSON backups.
+- Preserve the installed PWA path and manifest. Cache the standalone shell offline. Test existing and fresh users, interrupted workouts, failed writes, backup round trips and offline reloads before publishing.
+
+---
+
 # Spec: Rest timer (docked strip)
 
 > From the 2026-08-06 feature brainstorm and the Mobbin-informed variant board in `rest-timer-variants.html`. Richard selected direction A, no notification, plus a settings toggle and a skip-driven off-ramp.

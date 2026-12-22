@@ -37,3 +37,7 @@ Entry format:
 - **Why:** The marks compressed names without adding recognition. A controlled comparison also showed that category and equipment glyphs often repeat information already present in headings or exercise names.
 - **Rule going forward:** Lead with the full exercise name. Use quiet equipment/category metadata only when it adds explicit information, and do not invent equipment from ambiguous exercise names.
 - **Promoted to memory:** [[performance-ledger-design]]
+
+## 22-12-2026 · Workout history and storage checks
+
+The live Progress query adds the active workout to its result list. Returning the stored array directly would mutate and reorder saved history during reads. Return a copy and assert that repeated Progress visits leave durable records unchanged. Data and backups has its own Back action, so release checks must return to Settings before using the tab bar.
