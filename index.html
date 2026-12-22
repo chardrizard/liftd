@@ -10,9 +10,11 @@
 <meta name="theme-color" content="#f6f5eb">
 <meta name="description" content="Track progressive overload with zero friction. Log sets fast, see your gains over time.">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <title>Liftd | Progressive Overload Logger</title>
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:#232b28;color:#132f28;display:grid;place-items:center;font:16px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
@@ -21,7 +23,7 @@ main.cool{--paper:#dceee6;--line:#b6cfc2;--wash:#c9e2d6}
 @media(min-width:521px){body{padding:18px;background:radial-gradient(ellipse at 50% 30%,#424e45,#1f2825)}main{border-radius:36px;min-height:clamp(700px,94dvh,846px);box-shadow:0 24px 70px #0004;padding:24px}}
 button{color:inherit;background:transparent;border:0;padding:0;min-height:44px;font:inherit;font-weight:550;letter-spacing:inherit;cursor:pointer;touch-action:manipulation;transition:transform .13s}button:active{transform:scale(.97)}button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.35}
 header,.row,.step,.pair,.metric,.record,.split{display:flex;align-items:center;justify-content:space-between;gap:8px}
-header{height:44px;margin-bottom:26px;font-size:15px}.brand{font-size:30px;font-weight:820;letter-spacing:-2.2px;font-style:italic;display:flex;align-items:center;gap:8px}.brand:before{content:'';width:21px;height:22px;transform:skew(-12deg);background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 8px)}
+header{height:44px;margin-bottom:26px;font-size:15px}.brand{display:block;width:auto;height:30px;flex-shrink:0}
 h1,h2,p{margin:0}h1{font-size:clamp(36px,10.6vw,46px);letter-spacing:-.061em;line-height:1.04;font-weight:610;margin:6px 0 12px}h2{font-size:21px;letter-spacing:-.04em;font-weight:590}
 small,.muted,.text{font-size:14px;color:var(--muted)}.cap{font:550 12px/1.4 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .accent{color:var(--accent)}.serif{font:italic 35px/1.14 Georgia,serif;letter-spacing:-.045em}
@@ -193,7 +195,12 @@ const word=(n,s)=>n+' '+s+(n===1?'':'s');
 const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const elapsed=()=>page==='done'&&archive.uid?.startsWith('legacy-')?'—':clock(Math.max(0,Math.floor((page==='done'?archive.end-archive.start:Date.now()-start)/1000)));
 const btn=(a,t,c='text',extra='')=>`<button type="button" class="${c}" data-a="${a}" ${extra}>${t}</button>`;
-const logo='<div class="brand">liftd</div>';
+const logo=`<svg class="brand" role="img" aria-label="Liftd" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 115.81 43">
+  <g transform="translate(8.81 1) skewX(-11)">
+    <path fill="#132f28" fill-rule="evenodd" d="M1 1H11V40H1ZM16 12H26V40H16ZM32 40V20H28V12H32V11Q32 0 44 0H51V8H46Q42 8 42 11V12H55V5L65 2V12H73V20H65V28Q65 32 69 32H73V40H65Q55 40 55 30V20H42V40ZM95 1H105V40H95V37Q92 41 86 41C69 41 69 11 86 11Q92 11 95 15Z M89.5 19C82 19 82 33 89.5 33C97.5 33 97.5 19 89.5 19Z"/>
+    <path fill="#e95123" fill-rule="evenodd" d="M16 1H26V9H16Z"/>
+  </g>
+</svg>`;
 const head=(left,right)=>'<header>'+left+right+'</header>';
 const cap=t=>'<div class="cap section">'+t+'</div>';
 const title=t=>'<h1>'+t+'</h1>';

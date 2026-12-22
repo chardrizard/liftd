@@ -1,9 +1,10 @@
 // Liftd's offline shell is self-contained and scoped to this Pages project.
 const CACHE_NAME = 'gym-tracker-2026-12-22';
 // For same-day changes, populate a separate cache before activation.
-const CACHE_KEY = CACHE_NAME + '-4';
+const CACHE_KEY = CACHE_NAME + '-5';
 const SHELL = ['./', './index.html', './manifest.json', './favicon.svg',
-  './icons/icon-192.svg', './icons/icon-512.svg', './icons/apple-touch-icon.svg'];
+  './icons/favicon-16.png', './icons/favicon-32.png', './icons/apple-touch-icon.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 const scope = self.registration.scope;
 const urls = new Set(SHELL.map(path => new URL(path, scope).href));
 
