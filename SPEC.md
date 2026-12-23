@@ -183,3 +183,11 @@ Use the approved four-screen preview. Show a temporary entry above the monthly r
 - Show monthly attendance, a personal achievement, a most-practised lift and a summary. Use recorded dates for short histories.
 - Select a comeback after a gap in logging, improved reps at a fixed load or improved load at a fixed rep count. Use consistent weeks or a first recorded session when data is sparse.
 - Let users step back, exit and replay. Preserve Progress filters and the monthly recap. Refresh across local midnight and resume. No new storage or network calls.
+
+## Yearly recap image · 23-12-2026
+
+On the last yearly screen, keep Back and the Progress link. Replace the final return button with Save image. Include weights by default as shown in the approved preview. Keep this choice in memory only.
+
+- Generate a 1080 × 1920 PNG on the device using the same recap data. Use the cream poster, Liftd mark, attendance chart, three highlights and covered dates.
+- When weights are hidden, omit load values from labels and results. Use preset names or generic labels for custom lifts so free text cannot expose loads.
+- Support both units, ties, long labels and short histories. Report download initiation or failure. Do not send or post data.

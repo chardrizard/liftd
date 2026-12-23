@@ -55,3 +55,7 @@ The project has no local Playwright dependency, and sandboxed Chrome exited befo
 The main background transition briefly left light text on a light screen. Switch both colours together for the recap. The initial test data also put all sessions at the start of each month, which triggered a real 21-day logging gap. Spread the strength fixture across each month and test comeback selection separately.
 
 Moving the monthly labels left an extra quote in the inline chart markup. Parse the entire inline script before browser regression checks after editing concatenated HTML.
+
+## 23-12-2026 · PNG export checks
+
+The first Chrome download exceeded the 3.5-second test timeout. A fresh run passed with a 12-second limit. Wait for the download event and inspect the resulting PNG dimensions and drawn text, including custom names with weight values.

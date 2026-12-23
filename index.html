@@ -169,6 +169,12 @@ main.year{background:var(--ink);color:var(--paper);--line:#50655e;overflow-wrap:
 .year-actions{display:flex;gap:12px}
 .year-actions .primary{background:var(--paper);color:var(--ink);flex:1;padding:8px}
 .year-actions button:first-child:not(.primary){min-width:60px}
+.year-actions{flex-wrap:wrap;align-items:center}
+.year-export{flex-basis:100%}
+.year-export label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.year-export input{width:21px;height:21px;accent-color:#ff8964;margin:0}
+.year-export input:focus-visible{outline:3px solid #ff8964;outline-offset:3px}
+.year-actions svg{vertical-align:middle;margin-right:8px}
 </style>
 </head><body><main id="app" aria-label="Liftd workout"></main>
 <dialog id="confirm" aria-labelledby="question"><h2 id="question"></h2><p id="detail"></p><form method="dialog"><button class="secondary" value="cancel" autofocus>Cancel</button><button class="primary" value="yes" id="accept"></button></form></dialog>
@@ -529,6 +535,7 @@ function handleClick(event){
  case 'trend':trendFrom=page;trendId=id;point=-1;show('progress');break;
  case 'trendBack':show(trendFrom);break;
  case 'trendPicker':show('trendPicker');break;
+ case 'saveYear':saveYearImage(button);break;
  case 'year':
    yearStep=+id;
    if(yearStep<0||yearStep>3||!seasonYear(new Date())){
@@ -766,7 +773,7 @@ function recap(){
    [...top].map(([id,x])=>setting(name(id),x.w?value(x):word(x.r,'rep'))).join('')+'</div>'+
    cap('Monthly highlight')+recapHighlight(m,days)+'</div>'
 }
-let yearStep=0,progressDay;
+let yearStep=0,progressDay,includeWeights=true;
 function seasonYear(now){
  if(now.getMonth()===11&&now.getDate()>=18)return now.getFullYear();
  if(now.getMonth()===0&&now.getDate()<=14)return now.getFullYear()-1;
@@ -844,21 +851,123 @@ function yearAchievement(days){
    const fmt=n=>byReps?word(n,'rep'):mass(n);
    const bar=x=>'<div>'+shortDate(x.date)+' · '+fmt(x.n)+'</div><div aria-hidden="true" class="year-bar'+(x===last?' accent':'')+'" style="width:'+100*x.n/last.n+'%"></div>';
    const result=fmt(first.n)+' → '+fmt(last.n);
-   return {label:name(first.id)+' · '+fixed,headline:fmt(first.n)+' to <span class="accent">'+fmt(last.n)+'</span>',body:bar(first)+bar(last)+muted(byReps?'More reps in one set at the same load.':'More weight for the same number of reps.'),summary:name(first.id)+' · '+fixed,result}
+   return {label:name(first.id)+' · '+fixed,headline:fmt(first.n)+' to <span class="accent">'+fmt(last.n)+'</span>',body:bar(first)+bar(last)+muted(byReps?'More reps in one set at the same load.':'More weight for the same number of reps.'),summary:name(first.id)+' · '+fixed,result,comparison:{id:first.id,byReps,fixed}}
  }
  if(longest>1)return {label:'Consistency',headline:longest+' weeks in a row',body:yearDots(longest)+'Your longest run of weeks with at least one training day.',summary:'Longest run',result:longest+' weeks'}
  const first=days[0];
  return {label:'First training day of the year',headline:shortDate(first.date),body:setting('Exercises',first.ids.size)+setting('Sets logged',first.sets.length)+muted([...first.ids].map(name).join(' · ')),summary:'First training day',result:shortDate(first.date)}
 }
 const yearDots=n=>'<div class="year-dots" aria-hidden="true">'+'<i></i>'.repeat(n)+'</div>';
-function yearView(){
- const now=new Date(),y=seasonYear(now),live=y===now.getFullYear();
+function yearSummary(now){
+ const y=seasonYear(now);
+ if(!y)return null;
+ const live=y===now.getFullYear();
  const {days,months,lift,count,tied}=yearStats(y,now);
- if(!days.length)return sectionHead('toProgress','Progress')+note('No completed workouts for this year.');
+ if(!days.length)return null;
  const endDate=live?now:new Date(y,11,31),period=shortDate(days[0].date)+' – '+shortDate(endDate)+' '+y;
  const peak=Math.max(...months),busiest=months.map((n,i)=>n===peak?monthName(y*12+i):null).filter(Boolean);
  const peakLabel=busiest.length===1?'Busiest month':'Busiest months';
  const achievement=yearAchievement(days);
+ return {y,live,days,months,lift,count,tied,period,peak,busiest,peakLabel,achievement}
+}
+// Use structured results, never a screenshot of the private recap.
+function posterRows(summary,weights){
+ const {lift,count,achievement,busiest,peakLabel,peak}=summary;
+ const liftName=id=>weights?get(id).name:presets.get(id)?.name||'Custom exercise';
+ const busiestText=busiest.length===1?busiest[0]:busiest.length<=3?busiest.map(m=>m.slice(0,3)).join(' · '):busiest.length+' tied at '+word(peak,'day');
+ const rows=[[peakLabel,busiestText],[liftName(lift),word(count,'day')]];
+ const c=achievement.comparison;
+ if(!c)rows.push([achievement.summary,achievement.result]);
+ else if(weights)rows.push([liftName(c.id)+' · '+c.fixed,achievement.result]);
+ else if(c.byReps)rows.push([liftName(c.id),achievement.result]);
+ else rows.push([liftName(c.id),'Heavier for '+c.fixed]);
+ return rows
+}
+function yearPoster(summary,weights){
+ const {y,days,months,period,peak}=summary;
+ const canvas=document.createElement('canvas');
+ canvas.width=1080;canvas.height=1920;
+ const ctx=canvas.getContext('2d'),ink='#132f28',orange='#bb390f',mutedInk='#36544b';
+ ctx.fillStyle='#f6f5eb';ctx.fillRect(0,0,1080,1920);
+ // Reuse the app's local vector mark without loading a font or an image.
+ const template=document.createElement('template');
+ template.innerHTML=logo;
+ ctx.save();ctx.translate(76,226);ctx.scale(1.65,1.65);
+ const transform=template.content.querySelector('g').transform.baseVal.consolidate().matrix;
+ ctx.transform(transform.a,transform.b,transform.c,transform.d,transform.e,transform.f);
+ for(const path of template.content.querySelectorAll('path')){
+   ctx.fillStyle=path.getAttribute('fill');
+   ctx.fill(new Path2D(path.getAttribute('d')),'evenodd')
+ }
+ ctx.restore();
+ function type(size,weight=550,mono=false){
+   ctx.font=weight+' '+size+'px '+(mono?'ui-monospace, Menlo, monospace':'-apple-system, system-ui, sans-serif');
+   ctx.letterSpacing=(mono?size*.04:-size*.035)+'px'
+ }
+ function write(text,x,baseline,colour=ink,align='left'){
+   ctx.textAlign=align;ctx.fillStyle=colour;ctx.fillText(String(text),x,baseline)
+ }
+ type(35,550,true);write('MY '+y+' IN LIFTS',1004,278,mutedInk,'right');
+ type(388,650);ctx.letterSpacing='-30px';
+ const total=String(days.length);
+ write(total,54,650);
+ write('.',64+ctx.measureText(total).width,650,orange);
+ type(89,600);write(days.length===1?'training day':'training days',76,759);
+ // One stripe per training day, with the same scale for all twelve months.
+ const step=Math.min(18,300/peak),column=928/12;
+ type(33,550,true);
+ months.forEach((n,i)=>{
+   const x=76+i*column,colour=n===peak?orange:ink;
+   write(n,x+column/2,1150-n*step-16,colour,'center');
+   for(let j=0;j<n;j++)ctx.fillRect(x+5,1150-(j+1)*step,column-10,step*.73);
+   write(monthName(y*12+i)[0],x+column/2,1197,colour,'center')
+ });
+ // Reserve the entire value first. Only the exercise label may be shortened.
+ posterRows(summary,weights).forEach(([label,result],i)=>{
+   const top=1258+i*107;
+   ctx.fillStyle='#b1bdb2';ctx.fillRect(76,top,928,2);
+   let size=46;
+   function width(text,weight){type(size,weight);return ctx.measureText(text).width}
+   while(size>34&&width(label,500)+width(result,620)>896)size--;
+   const room=896-width(result,620);
+   write(result,1004,top+69,ink,'right');
+   type(size,500);
+   if(ctx.measureText(label).width>room){
+     const letters=Array.from(label);
+     while(letters.length&&ctx.measureText(letters.join('')+'…').width>room)letters.pop();
+     label=letters.join('').trimEnd()+'…'
+   }
+   write(label,76,top+69)
+ });
+ type(34,550,true);write(period.toUpperCase(),76,1642,mutedInk);
+ return canvas
+}
+async function saveYearImage(button){
+ const status=app.querySelector('.year-export [role=status]'),toggle=app.querySelector('#yearWeights');
+ const summary=yearSummary(new Date());
+ if(!summary){show('progress');return}
+ button.disabled=toggle.disabled=true;
+ status.textContent='Preparing image…';
+ try{
+   const canvas=yearPoster(summary,toggle.checked);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob)throw Error('PNG unavailable');
+   if(!button.isConnected)return;
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);
+   a.download='liftd-'+summary.y+'-in-lifts.png';
+   document.body.append(a);
+   try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+   status.textContent='Image download started.';
+   setTimeout(()=>{if(status.textContent==='Image download started.')status.textContent=''},4000)
+ }catch{
+   status.textContent='Could not create the image. Please try again.'
+ }finally{button.disabled=toggle.disabled=false}
+}
+function yearView(){
+ const summary=yearSummary(new Date());
+ if(!summary)return sectionHead('toProgress','Progress')+note('No completed workouts for this year.');
+ const {y,live,days,months,lift,count,tied,period,peak,busiest,peakLabel,achievement}=summary;
  let story;
  if(yearStep===0){
    const chart=months.map((n,i)=>{
@@ -876,10 +985,14 @@ function yearView(){
    story=cap(period)+title('Your '+y+' in lifts<span class="accent">.</span>')+setting('Training days',days.length)+setting(peakLabel,busiest.join(', '))+
      setting(name(lift),word(count,'day'))+setting(achievement.summary,achievement.result)+muted((live?'Updates through 31 December. ':'')+'Available through 14 January.')
  }
+ const controls=yearStep===3?
+   '<div class="year-export"><label><input id="yearWeights" type="checkbox" '+(includeWeights?'checked':'')+'>Include weights in image</label><div role="status" class="muted"></div></div>':'';
+ const action=yearStep===3?primary('saveYear','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save image'):
+   primary('year:'+(yearStep+1),['Next · '+(achievement.label==='Consistency'?'Consistency':'Your highlight'),'Next · Your lift','See my year'][yearStep]);
  return head(btn('year:-1','‹ Progress',''),'<span class="cap">Liftd / '+y+'</span>')+
    '<div class="year-steps" aria-hidden="true">'+[0,1,2,3].map(i=>'<i class="'+(i<=yearStep?'filled':'')+'"></i>').join('')+'</div>'+
    '<section tabindex="-1" class="year-story" aria-label="Story '+(yearStep+1)+' of 4">'+story+'</section>'+
-   '<footer class="year-actions">'+(yearStep?btn('year:'+(yearStep-1),'Back',''):'')+primary('year:'+(yearStep+1),['Next · '+(achievement.label==='Consistency'?'Consistency':'Your highlight'),'Next · Your lift','See my year','Back to Progress'][yearStep])+'</footer>'
+   '<footer class="year-actions">'+controls+(yearStep?btn('year:'+(yearStep-1),'Back',''):'')+action+'</footer>'
 }
 function progress(){
  const known=ids();if(!known.includes(trendId))trendId=known[0];
@@ -1006,6 +1119,11 @@ function merge(){
  notice=word(staged.incoming.length,'workout')+' imported. '+staged.skipped+' duplicates skipped.';staged=null;show('data')
 }
 app.addEventListener('change',async e=>{
+ if(e.target.id==='yearWeights'){
+   includeWeights=e.target.checked;
+   app.querySelector('.year-export [role=status]').textContent='';
+   return
+ }
  if(e.target.id!=='file'||!e.target.files[0])return;
  try{
  const f=e.target.files[0];if(f.size>4000000)throw Error('Choose a file smaller than 4 MB.');
