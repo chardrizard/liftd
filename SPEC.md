@@ -165,3 +165,21 @@ Move Liftd from a generic dark card interface to the approved Performance Ledger
 ## Open questions
 
 None blocking. Accent intensity and home density may be tuned during browser QA without changing the approved direction.
+
+## Monthly recap · 23-12-2026
+
+The approved Progress preview adds one row above the lift selector. Open a dedicated, read-only view across all lifts. Keep the selected lift, range and chart point on return.
+
+- Count distinct local completion dates from finished workouts. Combine same-day workouts, including older entries. Exclude active sets and drafts.
+- Show the current month once training starts. Until then, feature the previous month if it has activity. Allow browsing from the earliest logged month through today, including empty months.
+- Compare finished months in full. Compare the current month through the same day in both months, capped at the shorter month. Avoid comparisons without prior coverage.
+- Use a Monday-first calendar. Select a training day to see its exercises and heaviest sets. Highlight one real improvement at the same load, or a training milestone when no prior best exists.
+- Keep the existing units, offline storage, navigation and visual language. No new storage keys.
+
+## Seasonal year in lifts · 23-12-2026
+
+Use the approved four-screen preview. Show a temporary entry above the monthly row from 18 December through 14 January, in local time. Include only completed training days in the featured calendar year. Hide the entry without history for that year. December updates as workouts finish. January excludes new-year workouts.
+
+- Show monthly attendance, a personal achievement, a most-practised lift and a summary. Use recorded dates for short histories.
+- Select a comeback after a gap in logging, improved reps at a fixed load or improved load at a fixed rep count. Use consistent weeks or a first recorded session when data is sparse.
+- Let users step back, exit and replay. Preserve Progress filters and the monthly recap. Refresh across local midnight and resume. No new storage or network calls.

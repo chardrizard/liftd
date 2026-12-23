@@ -126,6 +126,49 @@ nav [aria-current=page]{font-weight:680;color:var(--ink)}nav [aria-current=page]
 .note{padding:14px;background:var(--wash);border-radius:14px;margin:15px 0;color:var(--ink);font-size:15px}
 main:has(nav){padding-bottom:0}nav:after{content:"";position:absolute;inset:0 -4px;background:var(--paper);z-index:-1}nav{padding-bottom:max(12px,env(safe-area-inset-bottom));border-radius:0}main:has(nav)>footer{margin-bottom:14px}details{margin:8px 0 14px}summary{cursor:pointer;padding:12px 0;font-weight:550}main>.plan{margin-bottom:0}
 @media(max-width:365px){.hero{font-size:48px}.choices button{padding:0 6px}.step input{max-width:128px}.setting{font-size:15px}.summary .result h2{font-size:18px}.line.mixed{grid-template-columns:22px minmax(0,1fr) 63px 63px}}
+.recap-link{background:var(--wash);padding:14px 12px;border:0;border-radius:13px;margin-bottom:12px}
+.recap-month{margin:0 0 12px}
+.recap-month button{min-width:44px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;align-items:center;margin:18px -8px 8px}
+.calendar .cap{padding-bottom:5px}
+.calendar span,.calendar button{font-size:14px;line-height:44px;color:var(--muted)}
+.calendar b{display:inline-block;width:34px;line-height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:550}
+.calendar [aria-pressed=true] b{background:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.calendar button:focus-visible{outline-offset:-3px}
+.recap-detail{border-top:1px solid var(--line);overflow-wrap:anywhere;padding-bottom:22px}
+.recap-detail .setting{padding:9px 0}
+.recap-detail h2{margin-bottom:5px}
+@media(max-width:325px){.calendar{margin-inline:-10px}}
+.year-link{background:var(--ink);color:var(--paper);border:0;border-radius:14px;padding:13px;margin-bottom:7px}
+.year-link strong{font-size:19px;font-weight:580;letter-spacing:-.04em}
+.year-link small{color:#c6d6ce;font-size:13px;margin-top:3px}
+.year-mark{width:37px;height:40px;flex:none;display:flex;align-items:end;gap:3px}
+.year-mark i{width:6px;border-radius:1px;background:currentColor}
+.year-mark i:last-child{background:#ff8964}
+main:has(.year-link),main.year{transition:none}
+main.year{background:var(--ink);color:var(--paper);--line:#50655e;overflow-wrap:anywhere}
+.year .dock{color:var(--ink)}
+.year header{margin-bottom:6px}
+.year .cap,.year .muted{color:#c6d6ce}
+.year .accent{color:#ff8964}
+.year button:focus-visible{outline-color:#ff8964}
+.year-steps{display:flex;gap:5px;margin-bottom:26px}
+.year-steps i{flex:1;background:var(--line);height:3px}
+.year-steps .filled{background:#ff8964}
+.year-story h1{margin:15px 0 24px}
+.year-story:focus{outline:none}
+.year-number{font-size:clamp(78px,24vw,105px);letter-spacing:-.08em;line-height:1.04;font-weight:550}
+.year-chart{display:grid;grid-template-columns:repeat(12,1fr);align-items:end;gap:3px;text-align:center;margin:26px 0 18px;font:12px ui-monospace,monospace}
+.year-chart i{display:block;background:repeating-linear-gradient(to top,currentColor 0 4px,transparent 4px 6px);margin:6px 0}
+.year-dots{display:flex;flex-wrap:wrap;gap:5px;margin:20px 0}
+.year-dots i{width:clamp(10px,3vw,13px);aspect-ratio:1;border-radius:50%;background:#ff8964}
+.year-bar{height:36px;margin:8px 0 20px;background:currentColor;border-radius:3px}
+.year-story .setting b{font-weight:450}
+.year-story .setting span{font-size:20px;font-weight:550}
+.year-story .muted{margin-top:8px}
+.year-actions{display:flex;gap:12px}
+.year-actions .primary{background:var(--paper);color:var(--ink);flex:1;padding:8px}
+.year-actions button:first-child:not(.primary){min-width:60px}
 </style>
 </head><body><main id="app" aria-label="Liftd workout"></main>
 <dialog id="confirm" aria-labelledby="question"><h2 id="question"></h2><p id="detail"></p><form method="dialog"><button class="secondary" value="cancel" autofocus>Cancel</button><button class="primary" value="yes" id="accept"></button></form></dialog>
@@ -385,9 +428,10 @@ function review(data,done){
 }
 let archive=null;
 function render(){
- app.className=(page==='rest'?'cool ':'')+(['review','done'].includes(page)?'summary':'');
+ app.className=page==='year'?'year':page==='rest'?'cool':['review','done'].includes(page)?'summary':'';
+ if(page==='year'||page==='progress')progressDay=localDay(Date.now());
  const body=views[page]?views[page]():page==='home'?home():page==='pick'?picker():page==='custom'?custom():['next','rest'].includes(page)?recovery():page==='review'?review(entries,false):page==='done'?review(archive.data,true):editor();
- app.innerHTML=(page==='rest'?'':dock())+(offer&&['log','next','home'].includes(page)?'<div class="row"><small>Turn rest off?</small>'+btn('disable','Turn off','')+btn('keep','Keep it','')+'</div>':'')+body+(['home','progress','settings'].includes(page)?nav():'');
+ app.innerHTML=(page==='rest'?'':dock())+(offer&&['log','next','home'].includes(page)?'<div class="row"><small>Turn rest off?</small>'+btn('disable','Turn off','')+btn('keep','Keep it','')+'</div>':'')+body+(['home','progress','recap','settings'].includes(page)?nav():'');
  tick()
 }
 function show(next){
@@ -405,6 +449,10 @@ function show(next){
 }
 function tick(){
  if(blocked||writeFailed||oldData)return;
+ if((page==='progress'||page==='year')&&progressDay!==localDay(Date.now())){
+   if(page==='year'&&!seasonYear(new Date()))show('progress');else render();
+   return
+ }
  if(rest){
  const left=Math.max(0,Math.ceil((rest.until-Date.now())/1000));
  if(!left){
@@ -481,11 +529,28 @@ function handleClick(event){
  case 'trend':trendFrom=page;trendId=id;point=-1;show('progress');break;
  case 'trendBack':show(trendFrom);break;
  case 'trendPicker':show('trendPicker');break;
+ case 'year':
+   yearStep=+id;
+   if(yearStep<0||yearStep>3||!seasonYear(new Date())){
+     show('progress');app.querySelector('.year-link')?.focus({preventScroll:true})
+   }else{
+     show('year');app.querySelector('.year-story')?.focus({preventScroll:true})
+   }
+   break;
+ case 'recap':recapMonth=+id;recapDay=0;show('recap');app.querySelector('[data-a="toProgress"]').focus({preventScroll:true});break;
+ case 'month':
+   recapMonth+=+id;recapDay=0;render();
+   (app.querySelector('[data-a="month:'+id+'"]:enabled')||app.querySelector('.recap-month button:enabled'))?.focus({preventScroll:true});break;
+ case 'recapDay':recapDay=+id;render();app.querySelector('.calendar [aria-pressed=true]').focus({preventScroll:true});break;
  case 'choose':trendId=id;point=-1;show('progress');break;
  case 'range':range=+id;point=-1;render();break;
  case 'point':point=+id;render();break;
  case 'detail':point=+id;show('detail');break;
- case 'toProgress':show('progress');break;
+ case 'toProgress':{
+   const fromRecap=page==='recap';show('progress');
+   if(fromRecap)app.querySelector('.recap-link').focus({preventScroll:true});
+   break
+ }
  case 'unit':if(id!==unit)ask('Switch to '+id+'?',id==='lbs'?'80 kg will display as 176.37 lbs. Stored loads stay unchanged.':'176.37 lbs will display as 80 kg. Stored loads stay unchanged.','Use '+id,()=>{unit=id;render()});break;
  case 'step':increment=+id;render();break;
  case 'enabled':seconds=id==='on'?lastRest:0;if(!seconds)rest=null;render();break;
@@ -581,7 +646,7 @@ const sectionHead=(a,t)=>head(btn(a,'‹ '+t,''),'');
 const note=t=>'<div class="note">'+t+'</div>';
 const choices=(prefix,values,selected,labels=values)=>'<div class="choices">'+values.map((v,i)=>btn(prefix+':'+v,labels[i],'','aria-pressed="'+(v===selected)+'"')).join('')+'</div>';
 const setting=(t,c)=>'<div class="setting"><b>'+t+'</b>'+c+'</div>';
-const nav=()=>'<nav aria-label="Main">'+['home','progress','settings'].map((id,i)=>btn('tab:'+id,['Home','Progress','Settings'][i],'',page===id?'aria-current="page"':'')).join('')+'</nav>';
+const nav=()=>'<nav aria-label="Main">'+['home','progress','settings'].map((id,i)=>btn('tab:'+id,['Home','Progress','Settings'][i],'',page===id||page==='recap'&&id==='progress'?'aria-current="page"':'')).join('')+'</nav>';
 const baseCatalogue=structuredClone(catalogue);
 const records=()=>completed.slice();
 function refresh(){
@@ -616,9 +681,210 @@ function plot(rows,k,repMode){
  '<path d="M'+x(k)+' 8V133" stroke="#82968a"/><path d="'+path+'" stroke="#132f28" stroke-width="2.7" fill="none" stroke-linejoin="round"/>'+
  vals.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===k?6:3.6)+'" fill="'+(i===k?'#132f28':'#f6f5eb')+'" stroke="#132f28" stroke-width="2"/><rect data-point="'+i+'" x="'+(x(i)-Math.min(22,150/Math.max(1,rows.length-1)))+'" width="'+Math.min(44,300/Math.max(1,rows.length-1))+'" height="144" fill="transparent" style="cursor:pointer"/>').join('')+'</svg><div class="row">'+muted(dateText(rows[0].t))+muted(rows.length>1?dateText(rows.at(-1).t):'Baseline')+'</div></div>'
 }
+let recapMonth,recapDay;
+const monthOf=d=>d.getFullYear()*12+d.getMonth();
+const calendarDate=(m,d=1)=>new Date(Math.floor(m/12),m%12,d);
+const monthName=m=>calendarDate(m).toLocaleDateString('en-GB',{month:'long'});
+function trainingDays(){
+ const months=new Map();
+ for(const w of completed){
+   const date=new Date(w.end),m=monthOf(date),day=date.getDate();
+   if(!months.has(m))months.set(m,new Map());
+   const days=months.get(m);
+   if(!days.has(day))days.set(day,[]);
+   days.get(day).push(w)
+ }
+ return months
+}
+function recapLink(){
+ const months=trainingDays(),now=monthOf(new Date());
+ const m=!months.has(now)&&months.has(now-1)?now-1:now;
+ return btn('recap:'+m,'<span>'+monthName(m)+' recap</span><span class="hint">'+word(months.get(m)?.size||0,'training day')+'　›</span>','route recap-link')
+}
+function recapHighlight(m,days){
+ // Compare each load with the best from earlier days, never with a warm-up on the same day.
+ const best=new Map();
+ let record;
+ for(const w of completed){
+   const date=new Date(w.end),month=monthOf(date);
+   if(month>m)break;
+   for(const [id,e] of w.data)for(const x of e.sets){
+     const key=id+':'+x.w,prior=best.get(key),day=localDay(w.end);
+     if(!x.r||prior?.reps>=x.r)continue;
+     const base=prior?.day===day?prior.base:prior?.reps;
+     best.set(key,{day,reps:x.r,base});
+     if(month===m&&base&&(!record||x.r-base>=record.gain))
+       record={id,x,base,gain:x.r-base,date}
+   }
+ }
+ if(record){
+   const {id,x,base,date}=record;
+   return '<h2>'+word(x.r,'rep')+(x.w?' at '+mass(x.w):' in one set')+'</h2>'+muted(name(id)+' · '+dateText(date)+' · Previous best '+word(base,'rep'))
+ }
+ const counts=new Map();
+ for(const workouts of days.values()){
+   const lifts=new Set(workouts.flatMap(w=>[...w.data.keys()]));
+   for(const id of lifts)counts.set(id,(counts.get(id)||0)+1)
+ }
+ const [id,n]=[...counts].sort((a,b)=>b[1]-a[1])[0];
+ return '<h2>'+name(id)+'</h2>'+muted('Trained on '+word(n,'day')+' in '+monthName(m))
+}
+function recap(){
+ const months=trainingDays(),today=new Date(),now=monthOf(today),m=recapMonth;
+ const days=months.get(m)||new Map(),prev=months.get(m-1)||new Map();
+ const first=Math.min(now,...months.keys()),length=calendarDate(m+1,0).getDate();
+ if(!days.has(recapDay))recapDay=Math.max(0,...days.keys());
+ let h=head(btn('toProgress','‹ Progress',''),'<span class="cap">All exercises</span>')+title('Monthly recap')+
+   '<div class="points recap-month">'+btn('month:-1','‹','','aria-label="Previous month" '+(m<=first?'disabled':''))+
+   '<b aria-live="polite">'+monthName(m)+' '+calendarDate(m).getFullYear()+'</b>'+
+   btn('month:1','›','','aria-label="Next month" '+(m>=now?'disabled':''))+'</div>'+
+   '<div class="hero">'+days.size+' <small>training '+(days.size===1?'day':'days')+'</small></div>';
+ if(first<m){
+   if(m===now){
+     const limit=Math.min(today.getDate(),calendarDate(m,0).getDate());
+     const count=map=>[...map.keys()].filter(d=>d<=limit).length;
+     h+=muted('First '+word(limit,'day')+' · '+count(days)+' in '+monthName(m)+' vs '+count(prev)+' in '+monthName(m-1))
+   }else{
+     const diff=days.size-prev.size;
+     h+=muted(diff?Math.abs(diff)+(diff>0?' more':' fewer')+' than in '+monthName(m-1):'Same as '+monthName(m-1))
+   }
+ }
+ h+='<div class="calendar">'+[...'MTWTFSS'].map(d=>'<div class="cap" aria-hidden="true">'+d+'</div>').join('')+
+   '<div></div>'.repeat((calendarDate(m).getDay()+6)%7);
+ for(let d=1;d<=length;d++){
+   const label=calendarDate(m,d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+   h+=days.has(d)?btn('recapDay:'+d,'<b>'+d+'</b>','','aria-label="'+label+', training day" aria-pressed="'+(d===recapDay)+'"'):'<span>'+d+'</span>'
+ }
+ h+='</div>';
+ if(!days.size)return h+note('No completed workouts in '+monthName(m)+'.');
+ const top=new Map();
+ for(const w of days.get(recapDay))for(const [id,e] of w.data)for(const x of e.sets){
+   const old=top.get(id);
+   if(!old||x.w>old.w||x.w===old.w&&x.r>old.r)top.set(id,x)
+ }
+ return h+'<div class="recap-detail"><div aria-live="polite">'+cap(recapDay+' '+monthName(m)+' · Top sets')+
+   [...top].map(([id,x])=>setting(name(id),x.w?value(x):word(x.r,'rep'))).join('')+'</div>'+
+   cap('Monthly highlight')+recapHighlight(m,days)+'</div>'
+}
+let yearStep=0,progressDay;
+function seasonYear(now){
+ if(now.getMonth()===11&&now.getDate()>=18)return now.getFullYear();
+ if(now.getMonth()===0&&now.getDate()<=14)return now.getFullYear()-1;
+ return null
+}
+const shortDate=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+function yearLink(){
+ const today=new Date(),y=seasonYear(today);
+ if(!y||!completed.some(w=>w.end<=today&&new Date(w.end).getFullYear()===y))return '';
+ const status=y===today.getFullYear()?'Through '+shortDate(today)+' · Live':'Full year · Until 14 Jan';
+ const mark='<span class="year-mark" aria-hidden="true">'+[40,75,55,100].map(n=>'<i style="height:'+n+'%"></i>').join('')+'</span>';
+ return btn('year:0',mark+'<span class="group"><strong>Your '+y+' in lifts</strong><small>'+status+'</small></span><span aria-hidden="true">›</span>','route year-link')
+}
+function yearStats(y,now){
+ const days=new Map(),months=Array(12).fill(0),lifts=new Map();
+ for(const w of completed){
+   const date=new Date(w.end);
+   if(w.end>now||date.getFullYear()!==y)continue;
+   const key=localDay(w.end);
+   if(!days.has(key)){
+     // Local calendar days stay consecutive across daylight saving changes.
+     const ordinal=Date.UTC(y,date.getMonth(),date.getDate())/DAY;
+     days.set(key,{date,ordinal,monday:ordinal-(date.getDay()+6)%7,sets:[],ids:new Set()});
+     months[date.getMonth()]++
+   }
+   const d=days.get(key);
+   for(const [id,e] of w.data){
+     if(!d.ids.has(id))lifts.set(id,(lifts.get(id)||0)+1);
+     d.ids.add(id);
+     for(const x of e.sets)if(x.r>0)d.sets.push({id,...x})
+   }
+ }
+ const [lift,count]=[...lifts].sort((a,b)=>b[1]-a[1])[0]||[];
+ return {days:[...days.values()],months,lift,count,tied:[...lifts.values()].filter(n=>n===count).length>1}
+}
+function yearAchievement(days){
+ // Compare daily bests, so warm-ups cannot become a baseline for the same day.
+ const baseline=new Map();
+ let reps,load,run=0,longest=0,returnDate,comeback;
+ for(const [i,d] of days.entries()){
+   const prev=days[i-1],gap=prev?d.ordinal-prev.ordinal-1:0;
+   if(gap>=21)returnDate={gap,date:d.date};
+   else if(prev&&d.monday-prev.monday>7)returnDate=null;
+   if(d.monday!==prev?.monday){
+     run=prev&&d.monday-prev.monday===7?run+1:1;
+     longest=Math.max(longest,run);
+     if(returnDate&&run>=3&&(!comeback||run>comeback.run))comeback={...returnDate,run}
+   }
+   const daily=new Map();
+   for(const {id,w,r} of d.sets){
+     const add=(kind,fixed,n)=>{
+       const key=kind+':'+id+':'+fixed;
+       if(n>(daily.get(key)?.n||0))daily.set(key,{id,kind,fixed,n,date:d.date})
+     };
+     add('reps',w,r);
+     if(w>0)add('load',r,w)
+   }
+   for(const [key,last] of daily){
+     const first=baseline.get(key);
+     if(!first){baseline.set(key,last);continue}
+     const gain=last.n-first.n;
+     if(gain<=0)continue;
+     const change={first,last,gain};
+     if(last.kind==='reps'&&(!reps||gain>reps.gain))reps=change;
+     if(last.kind==='load'&&(!load||gain>load.gain))load=change
+   }
+ }
+ if(comeback){
+   const {run,gap,date}=comeback;
+   return {label:'Back in training',headline:run+' weeks in a row',body:muted('After '+gap+' days without a log, you returned on '+shortDate(date)+'.')+yearDots(run)+'You logged a workout every week for '+run+' weeks.',summary:'After your return',result:run+' weeks in a row'}
+ }
+ if(reps||load){
+   const byReps=!!reps,{first,last}=reps||load;
+   const fixed=byReps?(first.fixed?mass(first.fixed):'No added weight'):word(first.fixed,'rep');
+   const fmt=n=>byReps?word(n,'rep'):mass(n);
+   const bar=x=>'<div>'+shortDate(x.date)+' · '+fmt(x.n)+'</div><div aria-hidden="true" class="year-bar'+(x===last?' accent':'')+'" style="width:'+100*x.n/last.n+'%"></div>';
+   const result=fmt(first.n)+' → '+fmt(last.n);
+   return {label:name(first.id)+' · '+fixed,headline:fmt(first.n)+' to <span class="accent">'+fmt(last.n)+'</span>',body:bar(first)+bar(last)+muted(byReps?'More reps in one set at the same load.':'More weight for the same number of reps.'),summary:name(first.id)+' · '+fixed,result}
+ }
+ if(longest>1)return {label:'Consistency',headline:longest+' weeks in a row',body:yearDots(longest)+'Your longest run of weeks with at least one training day.',summary:'Longest run',result:longest+' weeks'}
+ const first=days[0];
+ return {label:'First training day of the year',headline:shortDate(first.date),body:setting('Exercises',first.ids.size)+setting('Sets logged',first.sets.length)+muted([...first.ids].map(name).join(' · ')),summary:'First training day',result:shortDate(first.date)}
+}
+const yearDots=n=>'<div class="year-dots" aria-hidden="true">'+'<i></i>'.repeat(n)+'</div>';
+function yearView(){
+ const now=new Date(),y=seasonYear(now),live=y===now.getFullYear();
+ const {days,months,lift,count,tied}=yearStats(y,now);
+ if(!days.length)return sectionHead('toProgress','Progress')+note('No completed workouts for this year.');
+ const endDate=live?now:new Date(y,11,31),period=shortDate(days[0].date)+' – '+shortDate(endDate)+' '+y;
+ const peak=Math.max(...months),busiest=months.map((n,i)=>n===peak?monthName(y*12+i):null).filter(Boolean);
+ const peakLabel=busiest.length===1?'Busiest month':'Busiest months';
+ const achievement=yearAchievement(days);
+ let story;
+ if(yearStep===0){
+   const chart=months.map((n,i)=>{
+     const month=monthName(y*12+i);
+     return '<div class="'+(n===peak?'accent':'')+'">'+n+'<i aria-hidden="true" style="height:'+n*6+'px"></i><span aria-label="'+month+'">'+month[0]+'</span></div>'
+   }).join('');
+   story=cap(period)+'<div class="year-number">'+days.length+'</div><h2>Training '+(days.length===1?'day':'days')+'</h2>'+
+     '<div class="year-chart">'+chart+'</div>'+cap(peakLabel)+'<h2 class="accent">'+busiest.join(', ')+'</h2>'+muted(word(peak,'training day')+(busiest.length>1?' each':''))
+ }else if(yearStep===1){
+   story=cap(achievement.label)+title(achievement.headline)+achievement.body
+ }else if(yearStep===2){
+   story=cap(tied?'Joint most practised lift':count===1?'Your lift':'Most practised lift')+title(name(lift))+'<div class="year-number">'+count+'</div><h2>Training '+(count===1?'day':'days')+'</h2>'+
+     yearDots(count)+muted('You logged '+name(lift)+' on '+count+' of your '+word(days.length,'training day')+'.')
+ }else{
+   story=cap(period)+title('Your '+y+' in lifts<span class="accent">.</span>')+setting('Training days',days.length)+setting(peakLabel,busiest.join(', '))+
+     setting(name(lift),word(count,'day'))+setting(achievement.summary,achievement.result)+muted((live?'Updates through 31 December. ':'')+'Available through 14 January.')
+ }
+ return head(btn('year:-1','‹ Progress',''),'<span class="cap">Liftd / '+y+'</span>')+
+   '<div class="year-steps" aria-hidden="true">'+[0,1,2,3].map(i=>'<i class="'+(i<=yearStep?'filled':'')+'"></i>').join('')+'</div>'+
+   '<section tabindex="-1" class="year-story" aria-label="Story '+(yearStep+1)+' of 4">'+story+'</section>'+
+   '<footer class="year-actions">'+(yearStep?btn('year:'+(yearStep-1),'Back',''):'')+primary('year:'+(yearStep+1),['Next · '+(achievement.label==='Consistency'?'Consistency':'Your highlight'),'Next · Your lift','See my year','Back to Progress'][yearStep])+'</footer>'
+}
 function progress(){
  const known=ids();if(!known.includes(trendId))trendId=known[0];
  let h=head(trendFrom==='home'?logo:btn('trendBack','‹ Back',''),'<span class="cap">Training history</span>')+title('Progress');
+ h+=yearLink()+recapLink();
  if(!trendId)return h+note('Log a set to see your first baseline.')+primary('pick','Log exercise')+footer(btn('example','Explore sample history'));
  h+=rowBtn('trendPicker',name(trendId),'','Change ⌄')+'<div style="margin-top:13px">'+choices('range',[30,90,0],range,['30 days','90 days','All time'])+'</div>';
  let rows=series();
@@ -755,7 +1021,7 @@ function clearData(){
 }
 const views={
  legacy:()=>sectionHead('data','Cancel')+title('Confirm original units')+note('This backup has no units on individual sets. Choose the unit used for all saved weights. If the file mixes units, cancel the import.')+footer(primary('legacy:kg','All weights are kg'),secondary('legacy:lbs','All weights are lbs'),btn('data','Cancel')),
- settings,progress,example,more,rename,pastEdit:pastEditor,data:dataView,import:previewImport,detail,
+ settings,progress,recap,year:yearView,example,more,rename,pastEdit:pastEditor,data:dataView,import:previewImport,detail,
  trendPicker:()=>sectionHead('toProgress','Progress')+title('Choose a lift')+'<input type="search" id="trendSearch" class="field" placeholder="Search logged exercises" aria-label="Search logged exercises"><div id="trendRows">'+trendRows()+'</div>',
  reminder:()=>sectionHead('data','Data')+title('Keep a copy')+muted('Save a JSON copy outside this browser. The reminder appears after 30 days when workout history is available.')+footer(primary('export','Export backup'),secondary('later','Remind me in 7 days')),
 };

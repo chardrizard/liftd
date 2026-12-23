@@ -45,3 +45,13 @@ The live Progress query adds the active workout to its result list. Returning th
 ## 22-12-2026 · Exercise actions
 
 The original release test still expected the picker as the primary action after set three. Verify Finish exercise as primary and test switching separately so the two actions cannot silently swap behaviour.
+
+## 23-12-2026 · Monthly recap QA
+
+The project has no local Playwright dependency, and sandboxed Chrome exited before launch. Use the existing Playwright installation with an approved isolated browser profile and synthetic logs. Scroll to the bottom before checking whether sticky navigation obscures the last recap line in a full-page screenshot.
+
+## 23-12-2026 · Seasonal recap
+
+The main background transition briefly left light text on a light screen. Switch both colours together for the recap. The initial test data also put all sessions at the start of each month, which triggered a real 21-day logging gap. Spread the strength fixture across each month and test comeback selection separately.
+
+Moving the monthly labels left an extra quote in the inline chart markup. Parse the entire inline script before browser regression checks after editing concatenated HTML.
