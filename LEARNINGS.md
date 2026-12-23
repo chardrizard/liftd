@@ -59,3 +59,7 @@ Moving the monthly labels left an extra quote in the inline chart markup. Parse 
 ## 23-12-2026 · PNG export checks
 
 The first Chrome download exceeded the 3.5-second test timeout. A fresh run passed with a 12-second limit. Wait for the download event and inspect the resulting PNG dimensions and drawn text, including custom names with weight values.
+
+## 23-12-2026 · Design chooser QA
+
+Reloading the chooser removed the canvas text capture that checked weight privacy. Register the test hook on each new document before checking the restored design.

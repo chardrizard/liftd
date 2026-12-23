@@ -170,10 +170,26 @@ main.year{background:var(--ink);color:var(--paper);--line:#50655e;overflow-wrap:
 .year-actions .primary{background:var(--paper);color:var(--ink);flex:1;padding:8px}
 .year-actions button:first-child:not(.primary){min-width:60px}
 .year-actions{flex-wrap:wrap;align-items:center}
-.year-export{flex-basis:100%}
-.year-export label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-.year-export input{width:21px;height:21px;accent-color:#ff8964;margin:0}
+.chooser{display:flex;flex-direction:column;flex:1}
+.chooser h1{font-size:clamp(26px,8vw,32px);margin:0 0 14px}
+.chooser h1:focus{outline:none}
+.poster-preview{display:block;width:min(78%,244px,max(160px,calc((100dvh - 315px)*.5625)));margin:auto;outline:1px solid #ffffff36;box-shadow:0 6px 21px #02181366}
+.poster-preview canvas{display:block;width:100%;height:auto}
+.poster-options{margin-top:16px;display:flex;border-radius:14px;padding:4px;background:#08241e;gap:4px}
+.poster-options button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;font-size:15px}
+.poster-options [aria-pressed=true]{background:#36564d;font-weight:650;box-shadow:0 0 0 1px #759187}
+.poster-options [aria-pressed=true]:after{content:'✓';color:#ff9976}
+.year-export label:not([hidden]){display:flex;align-items:center;justify-content:space-between;min-height:54px;font-size:15px;cursor:pointer}
+.year-export input{appearance:none;width:44px;height:26px;background:#49645c;border-radius:20px;margin:0;padding:3px}
+.year-export input:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:#f6f5eb}
+.year-export input:checked{background:#ff8964}
+.year-export input:checked:before{transform:translateX(18px);background:#132f28}
 .year-export input:focus-visible{outline:3px solid #ff8964;outline-offset:3px}
+.year-export .muted:not(:empty){margin-bottom:10px}
+.chooser .year-actions{margin-top:0;padding-top:0}
+.chooser .poster-options:has(+ .year-export label[hidden]){margin-bottom:14px}
+.chooser.enlarged :is(h1,.poster-options,.year-export,.year-actions){display:none}
+.chooser.enlarged .poster-preview{width:100%;margin:12px auto}
 .year-actions svg{vertical-align:middle;margin-right:8px}
 </style>
 </head><body><main id="app" aria-label="Liftd workout"></main>
@@ -438,6 +454,7 @@ function render(){
  if(page==='year'||page==='progress')progressDay=localDay(Date.now());
  const body=views[page]?views[page]():page==='home'?home():page==='pick'?picker():page==='custom'?custom():['next','rest'].includes(page)?recovery():page==='review'?review(entries,false):page==='done'?review(archive.data,true):editor();
  app.innerHTML=(page==='rest'?'':dock())+(offer&&['log','next','home'].includes(page)?'<div class="row"><small>Turn rest off?</small>'+btn('disable','Turn off','')+btn('keep','Keep it','')+'</div>':'')+body+(['home','progress','recap','settings'].includes(page)?nav():'');
+ if(page==='year'&&yearStep===4)updatePoster();
  tick()
 }
 function show(next){
@@ -523,7 +540,9 @@ app.oninput=e=>{
  if(el.type==='search'){query=el.value;app.querySelector('#results').innerHTML=results()}
  if(el.dataset.field)inputDraft()
 };
-app.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.field)e.target.blur();if(e.key==='Enter'&&e.target.id==='customName')app.querySelector('[data-a=create]').click()};
+app.onkeydown=e=>{
+ if(e.key==='Escape'&&app.querySelector('.chooser.enlarged'))zoomPoster(app.querySelector('.poster-preview'));
+ if(e.key==='Enter'&&e.target.dataset.field)e.target.blur();if(e.key==='Enter'&&e.target.id==='customName')app.querySelector('[data-a=create]').click()};
 function handleClick(event){
  if(event.target.hasAttribute('data-point')){point=Number(event.target.dataset.point);render();return}
  const button=event.target.closest('button');if(!button)return;
@@ -535,13 +554,21 @@ function handleClick(event){
  case 'trend':trendFrom=page;trendId=id;point=-1;show('progress');break;
  case 'trendBack':show(trendFrom);break;
  case 'trendPicker':show('trendPicker');break;
+ case 'zoomPoster':zoomPoster(button);break;
+ case 'design':
+   if(posterDesign!==id){
+     posterDesign=id;
+     updatePoster();
+     persist()
+   }
+   break;
  case 'saveYear':saveYearImage(button);break;
  case 'year':
    yearStep=+id;
-   if(yearStep<0||yearStep>3||!seasonYear(new Date())){
+   if(yearStep<0||yearStep>4||!seasonYear(new Date())){
      show('progress');app.querySelector('.year-link')?.focus({preventScroll:true})
    }else{
-     show('year');app.querySelector('.year-story')?.focus({preventScroll:true})
+     includeWeights=false;show('year');app.querySelector('.year-story,.chooser h1')?.focus({preventScroll:true})
    }
    break;
  case 'recap':recapMonth=+id;recapDay=0;show('recap');app.querySelector('[data-a="toProgress"]').focus({preventScroll:true});break;
@@ -773,7 +800,7 @@ function recap(){
    [...top].map(([id,x])=>setting(name(id),x.w?value(x):word(x.r,'rep'))).join('')+'</div>'+
    cap('Monthly highlight')+recapHighlight(m,days)+'</div>'
 }
-let yearStep=0,progressDay,includeWeights=true;
+let yearStep=0,progressDay,includeWeights=false,posterDesign='dial';
 function seasonYear(now){
  if(now.getMonth()===11&&now.getDate()>=18)return now.getFullYear();
  if(now.getMonth()===0&&now.getDate()<=14)return now.getFullYear()-1;
@@ -851,7 +878,7 @@ function yearAchievement(days){
    const fmt=n=>byReps?word(n,'rep'):mass(n);
    const bar=x=>'<div>'+shortDate(x.date)+' · '+fmt(x.n)+'</div><div aria-hidden="true" class="year-bar'+(x===last?' accent':'')+'" style="width:'+100*x.n/last.n+'%"></div>';
    const result=fmt(first.n)+' → '+fmt(last.n);
-   return {label:name(first.id)+' · '+fixed,headline:fmt(first.n)+' to <span class="accent">'+fmt(last.n)+'</span>',body:bar(first)+bar(last)+muted(byReps?'More reps in one set at the same load.':'More weight for the same number of reps.'),summary:name(first.id)+' · '+fixed,result,comparison:{id:first.id,byReps,fixed}}
+   return {label:name(first.id)+' · '+fixed,headline:fmt(first.n)+' to <span class="accent">'+fmt(last.n)+'</span>',body:bar(first)+bar(last)+muted(byReps?'More reps in one set at the same load.':'More weight for the same number of reps.'),summary:name(first.id)+' · '+fixed,result,comparison:{set:{id:last.id,w:byReps?first.fixed:last.n,r:byReps?last.n:first.fixed}}}
  }
  if(longest>1)return {label:'Consistency',headline:longest+' weeks in a row',body:yearDots(longest)+'Your longest run of weeks with at least one training day.',summary:'Longest run',result:longest+' weeks'}
  const first=days[0];
@@ -870,92 +897,163 @@ function yearSummary(now){
  const achievement=yearAchievement(days);
  return {y,live,days,months,lift,count,tied,period,peak,busiest,peakLabel,achievement}
 }
-// Use structured results, never a screenshot of the private recap.
-function posterRows(summary,weights){
- const {lift,count,achievement,busiest,peakLabel,peak}=summary;
- const liftName=id=>weights?get(id).name:presets.get(id)?.name||'Custom exercise';
- const busiestText=busiest.length===1?busiest[0]:busiest.length<=3?busiest.map(m=>m.slice(0,3)).join(' · '):busiest.length+' tied at '+word(peak,'day');
- const rows=[[peakLabel,busiestText],[liftName(lift),word(count,'day')]];
- const c=achievement.comparison;
- if(!c)rows.push([achievement.summary,achievement.result]);
- else if(weights)rows.push([liftName(c.id)+' · '+c.fixed,achievement.result]);
- else if(c.byReps)rows.push([liftName(c.id),achievement.result]);
- else rows.push([liftName(c.id),'Heavier for '+c.fixed]);
- return rows
+function featuredSet(summary){
+ const comparison=summary.achievement.comparison;
+ if(comparison?.set.w)return comparison.set;
+ let best;
+ for(const d of summary.days)for(const set of d.sets){
+   if(!set.w)continue;
+   if(!best||(set.id===summary.lift&&best.id!==summary.lift)||
+      (set.id===best.id&&estimate(set)>estimate(best)))best=set
+ }
+ return best
 }
-function yearPoster(summary,weights){
- const {y,days,months,period,peak}=summary;
- const canvas=document.createElement('canvas');
- canvas.width=1080;canvas.height=1920;
- const ctx=canvas.getContext('2d'),ink='#132f28',orange='#bb390f',mutedInk='#36544b';
- ctx.fillStyle='#f6f5eb';ctx.fillRect(0,0,1080,1920);
- // Reuse the app's local vector mark without loading a font or an image.
+function designScreen(){
+ const icon=paths=>'<svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor">'+paths+'</svg>';
+ const dial=icon('<circle cx="10" cy="10" r="7" stroke-width="5" stroke-dasharray="1.7 1.05"/>');
+ const ticks=icon('<path stroke-width="2" d="M2 3v14M6 3v14M10 3v14M14 3v14M18 3v14"/>');
+ const download=icon('<path stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/>');
+ return '<section class="chooser">'+head(btn('year:3','‹ Recap',''),'<span class="cap">Story · 9:16</span>')+
+   '<h1 tabindex="-1">Choose your design</h1>'+
+   btn('zoomPoster','<canvas width="1080" height="1920"></canvas>','poster-preview','aria-label="Enlarge preview" aria-describedby="posterDescription"')+
+   '<span id="posterDescription" class="sr"></span>'+
+   '<div class="poster-options" role="group" aria-label="Image design">'+
+   btn('design:dial',dial+'Dial','')+btn('design:tallies',ticks+'Fine tallies','')+'</div>'+
+   '<div class="year-export"><label>Include weights in image<input id="yearWeights" type="checkbox" role="switch" autocomplete="off"></label>'+
+   '<div role="status" class="muted"></div></div>'+
+   '<div class="year-actions">'+primary('saveYear',download+'Save image')+'</div></section>'
+}
+function updatePoster(){
+ const chooser=app.querySelector('.chooser');
+ if(!chooser)return;
+ const toggle=chooser.querySelector('input'),canvas=chooser.querySelector('canvas');
+ const summary=yearSummary(new Date());
+ if(!summary){show('progress');return}
+ const set=featuredSet(summary);
+ toggle.closest('label').hidden=!set;
+ toggle.checked=!!set&&includeWeights;
+ chooser.querySelectorAll('.poster-options button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='design:'+posterDesign));
+ const status=chooser.querySelector('[role=status]');
+ status.textContent='';
+ try{
+   const detail=drawPoster(canvas,summary,toggle.checked?set:null);
+   canvas.dataset.year=summary.y;
+   chooser.querySelector('#posterDescription').textContent=word(summary.days.length,'training day')+'. '+
+     summary.months.map((n,i)=>monthName(i)+' '+n).join(', ')+'. '+detail;
+   chooser.querySelector('[data-a=saveYear]').disabled=false
+ }catch{
+   canvas.width=1080;
+   chooser.querySelector('[data-a=saveYear]').disabled=true;
+   status.textContent='Could not create the preview. Reopen the recap to try again.'
+ }
+}
+function zoomPoster(button){
+ const chooser=button.closest('.chooser'),large=chooser.classList.toggle('enlarged');
+ button.setAttribute('aria-label',large?'Shrink preview':'Enlarge preview');
+ const back=chooser.querySelector('header button');
+ back.dataset.a=large?'zoomPoster':'year:3';
+ back.textContent=large?'‹ Designs':'‹ Recap';
+ chooser.querySelector('header .cap').textContent=large?'1080 × 1920 PNG':'Story · 9:16';
+ chooser.querySelector('.poster-preview').focus({preventScroll:true});
+ window.scrollTo(0,0)
+}
+// Both layouts use the preview's 540 × 960 coordinates, drawn at export resolution.
+function drawPoster(canvas,summary,set){
+ const {y,days,months,period,peak,busiest,lift,count}=summary;
+ const dark=posterDesign==='tallies',fg=dark?'#f6f5eb':'#132f28',sub=dark?'#c0d0c8':'#50685f';
+ const hot=dark?'#ff8964':'#bb390f',ctx=canvas.getContext('2d');
+ ctx.setTransform(2,0,0,2,0,0);
+ ctx.fillStyle=dark?'#132f28':'#f6f5eb';ctx.fillRect(0,0,540,960);
  const template=document.createElement('template');
  template.innerHTML=logo;
- ctx.save();ctx.translate(76,226);ctx.scale(1.65,1.65);
- const transform=template.content.querySelector('g').transform.baseVal.consolidate().matrix;
- ctx.transform(transform.a,transform.b,transform.c,transform.d,transform.e,transform.f);
+ ctx.save();ctx.translate(dark?47:36,dark?104:109);const scale=dark ? .74 : .83;ctx.scale(scale,scale);
+ const matrix=template.content.querySelector('g').transform.baseVal.consolidate().matrix;
+ ctx.transform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f);
  for(const path of template.content.querySelectorAll('path')){
-   ctx.fillStyle=path.getAttribute('fill');
+   ctx.fillStyle=path.getAttribute('fill')==='#132f28'?fg:'#ed5827';
    ctx.fill(new Path2D(path.getAttribute('d')),'evenodd')
  }
  ctx.restore();
- function type(size,weight=550,mono=false){
-   ctx.font=weight+' '+size+'px '+(mono?'ui-monospace, Menlo, monospace':'-apple-system, system-ui, sans-serif');
-   ctx.letterSpacing=(mono?size*.04:-size*.035)+'px'
+ function text(s,x,y,size,color=fg,align='left',max=500,mono=false){
+   ctx.font=(mono?550:580)+' '+size+'px '+(mono?'ui-monospace,Menlo,monospace':'-apple-system,system-ui,sans-serif');
+   ctx.letterSpacing=(mono ? .75 : -size*.045)+'px';
+   ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(s),x,y,max)
  }
- function write(text,x,baseline,colour=ink,align='left'){
-   ctx.textAlign=align;ctx.fillStyle=colour;ctx.fillText(String(text),x,baseline)
- }
- type(35,550,true);write('MY '+y+' IN LIFTS',1004,278,mutedInk,'right');
- type(388,650);ctx.letterSpacing='-30px';
- const total=String(days.length);
- write(total,54,650);
- write('.',64+ctx.measureText(total).width,650,orange);
- type(89,600);write(days.length===1?'training day':'training days',76,759);
- // One stripe per training day, with the same scale for all twelve months.
- const step=Math.min(18,300/peak),column=928/12;
- type(33,550,true);
- months.forEach((n,i)=>{
-   const x=76+i*column,colour=n===peak?orange:ink;
-   write(n,x+column/2,1150-n*step-16,colour,'center');
-   for(let j=0;j<n;j++)ctx.fillRect(x+5,1150-(j+1)*step,column-10,step*.73);
-   write(monthName(y*12+i)[0],x+column/2,1197,colour,'center')
- });
- // Reserve the entire value first. Only the exercise label may be shortened.
- posterRows(summary,weights).forEach(([label,result],i)=>{
-   const top=1258+i*107;
-   ctx.fillStyle='#b1bdb2';ctx.fillRect(76,top,928,2);
-   let size=46;
-   function width(text,weight){type(size,weight);return ctx.measureText(text).width}
-   while(size>34&&width(label,500)+width(result,620)>896)size--;
-   const room=896-width(result,620);
-   write(result,1004,top+69,ink,'right');
-   type(size,500);
-   if(ctx.measureText(label).width>room){
-     const letters=Array.from(label);
-     while(letters.length&&ctx.measureText(letters.join('')+'…').width>room)letters.pop();
-     label=letters.join('').trimEnd()+'…'
+ const peakText=busiest.length===1?busiest[0]+' · '+word(peak,'day'):busiest.length+' months · '+word(peak,'day')+' each';
+ const unitLabel=days.length===1?'training day':'training days';
+ const shortPeriod=period.slice(0,-5);
+ const names=months.map((_,i)=>monthName(y*12+i).slice(0,3));
+ // Never expose aliases or custom names in the private version.
+ const liftName=presets.get(lift)?.name||'Custom exercise';
+ const best=set?get(set.id).name+' · '+value(set):null;
+ const detail=best||(dark?'Peak · '+peakText:liftName+' · '+word(count,'day'));
+ function footerDetail(x,baseline,width){
+   const suffix=best?' · '+value(set):dark?'':' · '+word(count,'day');
+   const label=best?get(set.id).name:dark?detail:liftName;
+   ctx.font='580 18px -apple-system,system-ui,sans-serif';ctx.letterSpacing='-0.81px';
+   let visible=label;
+   if(ctx.measureText(label+suffix).width>width){
+     const letters=Array.from(label).slice(0,60);
+     while(letters.length&&ctx.measureText(letters.join('')+'…'+suffix).width>width)letters.pop();
+     visible=letters.join('').trimEnd()+'…'
    }
-   write(label,76,top+69)
- });
- type(34,550,true);write(period.toUpperCase(),76,1642,mutedInk);
- return canvas
+   text(visible+suffix,x,baseline,18,best?fg:dark?hot:sub,'right',width)
+ }
+ if(dark){
+   text(y+' / YEAR IN LIFTS',493,129,17,sub,'right',300,true);
+   text(days.length,37,278,142,fg,'left',235);
+   text(unitLabel,493,278,33,fg,'right',212);
+   const step=Math.min(20.8,314/peak);
+   months.forEach((n,i)=>{
+     const mid=349+36*i+8*Math.floor(i/3),c=n===peak?hot:fg;
+     text(names[i],47,mid+7,22,n===peak?hot:sub);
+     ctx.fillStyle=c;
+     for(let j=0;j<n;j++)ctx.fillRect(124+step*j,mid-8.5,4.3,17);
+     text(n,492,mid+7,23,c,'right')
+   });
+   ctx.fillStyle='#4c695f';ctx.fillRect(47,813,446,1.4);
+   text(shortPeriod,47,850,18,sub,'left',165);
+   footerDetail(493,850,265)
+ }else{
+   text('MY YEAR IN LIFTS / '+y,504,136,17,fg,'right',330,true);
+   ctx.fillStyle='#b0c1b6';for(const line of [162,748])ctx.fillRect(36,line,468,1.5);
+   ctx.save();ctx.translate(270,451);
+   months.forEach((n,i)=>{
+     const a=i*Math.PI/6,x=223*Math.sin(a),z=-223*Math.cos(a);
+     const height=n*Math.min(6.3,95/peak),c=n===peak?hot:fg;
+     ctx.save();ctx.rotate(a);
+     ctx.fillStyle=n===peak?'#ed5827':fg;
+     for(let j=0;j<n;j++){
+       ctx.save();ctx.rotate((j-(n-1)/2)*26*Math.PI/(180*n));
+       const width=Math.min(6,34/n);
+       ctx.fillRect(-width/2,-90-height,width,height);ctx.restore()
+     }
+     ctx.fillStyle=n===peak?hot:'#afbeb5';
+     if(n)ctx.fillRect(-.65,-191,1.3,96-height);
+     ctx.restore();
+     text(names[i],x,z-6,20,c,'center');text(n,x,z+24,30,c,'center')
+   });
+   text(days.length,-2,12,83,fg,'center',152);text(unitLabel,0,40,21,fg,'center');
+   ctx.restore();
+   text(summary.peakLabel,36,793,24,fg,'left',185);
+   text(peakText,504,793,24,hot,'right',272);
+   text(shortPeriod+' '+y,36,837,17,sub,'left',185);
+   footerDetail(504,837,265)
+ }
+ return detail
 }
 async function saveYearImage(button){
  const status=app.querySelector('.year-export [role=status]'),toggle=app.querySelector('#yearWeights');
- const summary=yearSummary(new Date());
- if(!summary){show('progress');return}
+ const canvas=app.querySelector('.poster-preview canvas');
  button.disabled=toggle.disabled=true;
  status.textContent='Preparing image…';
  try{
-   const canvas=yearPoster(summary,toggle.checked);
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
    if(!blob)throw Error('PNG unavailable');
    if(!button.isConnected)return;
    const a=document.createElement('a');
    a.href=URL.createObjectURL(blob);
-   a.download='liftd-'+summary.y+'-in-lifts.png';
+   a.download='liftd-'+canvas.dataset.year+'-'+posterDesign+'.png';
    document.body.append(a);
    try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
    status.textContent='Image download started.';
@@ -965,6 +1063,7 @@ async function saveYearImage(button){
  }finally{button.disabled=toggle.disabled=false}
 }
 function yearView(){
+ if(yearStep===4)return designScreen();
  const summary=yearSummary(new Date());
  if(!summary)return sectionHead('toProgress','Progress')+note('No completed workouts for this year.');
  const {y,live,days,months,lift,count,tied,period,peak,busiest,peakLabel,achievement}=summary;
@@ -985,14 +1084,11 @@ function yearView(){
    story=cap(period)+title('Your '+y+' in lifts<span class="accent">.</span>')+setting('Training days',days.length)+setting(peakLabel,busiest.join(', '))+
      setting(name(lift),word(count,'day'))+setting(achievement.summary,achievement.result)+muted((live?'Updates through 31 December. ':'')+'Available through 14 January.')
  }
- const controls=yearStep===3?
-   '<div class="year-export"><label><input id="yearWeights" type="checkbox" '+(includeWeights?'checked':'')+'>Include weights in image</label><div role="status" class="muted"></div></div>':'';
- const action=yearStep===3?primary('saveYear','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save image'):
-   primary('year:'+(yearStep+1),['Next · '+(achievement.label==='Consistency'?'Consistency':'Your highlight'),'Next · Your lift','See my year'][yearStep]);
+ const action=primary('year:'+(yearStep+1),['Next · '+(achievement.label==='Consistency'?'Consistency':'Your highlight'),'Next · Your lift','See my year','Create image'][yearStep]);
  return head(btn('year:-1','‹ Progress',''),'<span class="cap">Liftd / '+y+'</span>')+
    '<div class="year-steps" aria-hidden="true">'+[0,1,2,3].map(i=>'<i class="'+(i<=yearStep?'filled':'')+'"></i>').join('')+'</div>'+
    '<section tabindex="-1" class="year-story" aria-label="Story '+(yearStep+1)+' of 4">'+story+'</section>'+
-   '<footer class="year-actions">'+controls+(yearStep?btn('year:'+(yearStep-1),'Back',''):'')+action+'</footer>'
+   '<footer class="year-actions">'+(yearStep?btn('year:'+(yearStep-1),'Back',''):'')+action+'</footer>'
 }
 function progress(){
  const known=ids();if(!known.includes(trendId))trendId=known[0];
@@ -1121,7 +1217,7 @@ function merge(){
 app.addEventListener('change',async e=>{
  if(e.target.id==='yearWeights'){
    includeWeights=e.target.checked;
-   app.querySelector('.year-export [role=status]').textContent='';
+   updatePoster();
    return
  }
  if(e.target.id!=='file'||!e.target.files[0])return;
@@ -1134,6 +1230,7 @@ app.addEventListener('change',async e=>{
  }catch(err){notice='Import failed. '+(err.message?.startsWith('Choose')?err.message:'Check the file format. Your records are unchanged.');show('data')}
 });
 function clearData(){
+ posterDesign='dial';includeWeights=false;
  entries.clear();completed.length=0;catalogue.clear();for(const [id,e] of structuredClone(baseCatalogue)){e.fav=false;e.name=e.original||e.name;catalogue.set(id,e)}
  refresh();unit='kg';increment=2.5;lastRest=seconds=90;rest=null;offer=offered=false;start=end=skips=snooze=backupAt=0;archive=edit=staged=trendId=current=null;activeUid=uid();notice='';show('home')
 }
@@ -1155,7 +1252,7 @@ function snapshot(){
    exercises.push({id:e.id,name:original,alias:original===e.name?null:e.name,category:e.category,icon:e.icon||'⭐',isCustom:!preset});
    if(e.fav)favourites.push(e.id)
  }
- const settings={schema:5,weightUnit:unit,weightIncrement:increment,restTimerEnabled:!!seconds,restDuration:seconds||lastRest,
+ const settings={schema:5,posterDesign,weightUnit:unit,weightIncrement:increment,restTimerEnabled:!!seconds,restDuration:seconds||lastRest,
    lastBackupAt:backupAt||null,lastBackupReminderDismissedAt:snooze||null,
    active:entries.size?{uid:activeUid,start,drafts:[...entries].map(([id,e])=>({id,draft:e.draft,dirty:e.dirty,finished:!!e.finished}))}:null};
  function append(w,open){
@@ -1202,6 +1299,7 @@ function persist(){
 }
 function restore(source){
  const [exercises,favourites,settings,logs]=oldData;
+ posterDesign=settings.posterDesign==='tallies'?'tallies':'dial';
  unit=source||settings.weightUnit||'kg';increment=settings.weightIncrement??2.5;
  lastRest=settings.restDuration||90;seconds=settings.restTimerEnabled===false?0:lastRest;
  backupAt=new Date(settings.lastBackupAt||0).getTime()||0;snooze=new Date(settings.lastBackupReminderDismissedAt||0).getTime()||0;

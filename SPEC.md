@@ -191,3 +191,11 @@ On the last yearly screen, keep Back and the Progress link. Replace the final re
 - Generate a 1080 × 1920 PNG on the device using the same recap data. Use the cream poster, Liftd mark, attendance chart, three highlights and covered dates.
 - When weights are hidden, omit load values from labels and results. Use preset names or generic labels for custom lifts so free text cannot expose loads.
 - Support both units, ties, long labels and short histories. Report download initiation or failure. Do not send or post data.
+
+## Story design chooser · 23-12-2026
+
+This supersedes the earlier single poster and weight default. Create image opens the approved chooser after the final recap. Dial is the initial design. Store only the selected design in gym_settings. Always start with weights hidden.
+
+- Render Dial and Fine tallies on a single 1080 × 1920 canvas. Preview, enlarge and download the same image offline.
+- Show exact monthly counts, highlight peak months and handle zero days, ties and high attendance. Use the actual recorded lift when including a weight. Hide the switch if no weighted set exists.
+- Keep selection while inspecting the enlarged preview. Return to the recap without changing history or the current Progress selection.
