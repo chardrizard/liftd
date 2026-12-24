@@ -1,0 +1,14 @@
+# Local design work and prototypes
+/case-study/
+/output/
+/rest-timer-variants.html
+
+# Local project instructions and notes
+/AGENTS.md
+/TODO.md
+/memory/.gitkeep
+
+# Local browser tools and macOS metadata
+/.gstack/
+/.playwright-cli/
+.DS_Store
